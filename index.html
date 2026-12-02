@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tazminat">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#1b3a5f">
+<link rel="apple-touch-icon" href="ikon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<script>const YEREL_MOD = true; const SURUM = "202612022319"; const PYODIDE_URL = "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/";</script>
+<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+<script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");</script>
+<title>Tazminat Hesap</title>
+<style>
+:root{--lac:#1b3a5f;--altin:#c9a85c;--zemin:#f4f6f9;--kart:#fff;--yazi:#1d2430;--gri:#6b7480;--cizgi:#e3e7ee;
+  --kirmizi:#b42318;--uyari:#fff8e6;--uyari-yazi:#93370d;--vurgu:#e8eef6}
+@media (prefers-color-scheme: dark){:root{--zemin:#12161c;--kart:#1c222b;--yazi:#e8ebf0;--gri:#9aa3ae;--cizgi:#2c3440;
+  --vurgu:#22324a;--uyari:#3d3215;--uyari-yazi:#fec84b}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--zemin);color:var(--yazi);font:16px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+header{position:sticky;top:0;z-index:5;background:var(--lac);color:#fff;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;
+  display:flex;align-items:center;gap:10px}
+header h1{font-size:17px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header button{background:none;border:0;color:#fff;font-size:15px;padding:6px 4px}
+main{padding:14px 14px calc(env(safe-area-inset-bottom) + 150px);max-width:720px;margin:0 auto}
+.kart{background:var(--kart);border-radius:14px;padding:14px;margin-bottom:12px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+h2{font-size:15px;margin:18px 4px 8px;color:var(--gri);text-transform:uppercase;letter-spacing:.04em}
+h3{font-size:16px;margin:16px 0 8px}
+.dugme{display:block;width:100%;border:0;border-radius:12px;padding:14px;font-size:16px;font-weight:600;
+  background:var(--lac);color:#fff;margin:8px 0;text-align:center;text-decoration:none}
+.dugme.ikincil{background:var(--kart);color:var(--yazi);border:1px solid var(--cizgi)}
+.dugme.kucuk{display:inline-block;width:auto;padding:9px 14px;font-size:14px;margin:4px 6px 4px 0}
+.dugme:disabled{opacity:.45}
+.secim-liste button{display:flex;align-items:center;justify-content:space-between;width:100%;background:var(--kart);
+  color:var(--yazi);border:0;border-bottom:1px solid var(--cizgi);padding:15px 14px;font-size:16px;text-align:left}
+.secim-liste button:first-child{border-radius:14px 14px 0 0}.secim-liste button:last-child{border-radius:0 0 14px 14px;border:0}
+.secim-liste button::after{content:"›";color:var(--gri);font-size:22px}
+label.alan{display:block;margin:12px 0}
+label.alan>span{display:block;font-size:14px;color:var(--gri);margin-bottom:5px}
+input[type=text],input[type=search],select{width:100%;font-size:17px;padding:12px;border-radius:10px;border:1px solid var(--cizgi);
+  background:var(--kart);color:var(--yazi);-webkit-appearance:none;appearance:none}
+select{background-image:linear-gradient(45deg,transparent 50%,var(--gri) 50%),linear-gradient(135deg,var(--gri) 50%,transparent 50%);
+  background-position:calc(100% - 18px) 55%,calc(100% - 13px) 55%;background-size:5px 5px;background-repeat:no-repeat}
+.onay{display:flex;align-items:center;gap:12px;margin:12px 0;font-size:16px}
+.onay input{width:24px;height:24px;accent-color:var(--lac)}
+details.not{font-size:13px;color:var(--gri);margin:4px 0 8px}
+details.not summary{cursor:pointer;color:var(--lac);font-size:13px}
+@media (prefers-color-scheme: dark){details.not summary{color:#9db8e0}}
+.adimlar{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}
+.adimlar button{flex:none;border:1px solid var(--cizgi);background:var(--kart);color:var(--yazi);border-radius:20px;padding:7px 12px;font-size:14px}
+.adimlar button.etkin{background:var(--lac);color:#fff;border-color:var(--lac)}
+.alt-cubuk{position:fixed;left:0;right:0;bottom:0;background:var(--kart);border-top:1px solid var(--cizgi);
+  padding:10px 14px calc(env(safe-area-inset-bottom) + 10px);z-index:5}
+.alt-cubuk .satir{display:flex;gap:8px;align-items:center;max-width:720px;margin:0 auto}
+.alt-cubuk .satir .dugme{margin:4px 0;padding:12px 8px;font-size:15px}
+.alt-cubuk .satir>*:not(.bilgi){flex:1 1 0;min-width:0}
+.alt-cubuk .satir>.dugme.kucuk{flex:0 0 auto}
+.alt-cubuk .bilgi{flex:1;text-align:center;font-size:13px;color:var(--gri)}
+.kartlar{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.ozet-kart{background:var(--kart);border-radius:14px;padding:12px}
+.ozet-kart.vurgu{background:var(--vurgu);grid-column:1/-1}
+.ozet-kart small{display:block;color:var(--gri);font-size:13px}
+.ozet-kart b{font-size:16px;white-space:nowrap}.ozet-kart.vurgu b{font-size:24px}
+.uyari{background:var(--uyari);color:var(--uyari-yazi);border-radius:10px;padding:10px 12px;font-size:14px;margin:8px 0}
+.kalem{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--cizgi)}
+.kalem:last-child{border:0}.kalem .ad{flex:1}.kalem .ad small{display:block;color:var(--gri);font-size:12px;margin-top:2px}
+.kalem .tutar{white-space:nowrap;font-variant-numeric:tabular-nums;text-align:right}
+.kalem.toplam{font-weight:700;background:var(--vurgu);margin:0 -14px;padding:10px 14px}
+.kalem.kesinti .tutar{color:var(--kirmizi)}.kalem.bilgi{color:var(--gri)}
+details.ayrinti{margin-top:8px}details.ayrinti>summary{padding:10px 0;color:var(--lac);font-weight:600}
+@media (prefers-color-scheme: dark){details.ayrinti>summary{color:#9db8e0}}
+.liste-satir{border:1px solid var(--cizgi);border-radius:12px;padding:10px;margin:8px 0}
+.liste-satir .ust{display:flex;justify-content:space-between;align-items:center;font-weight:600}
+.liste-satir .sil{background:none;border:0;color:var(--kirmizi);font-size:14px}
+.izgara{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.kayit{display:block;width:100%;text-align:left;background:var(--kart);border:0;border-bottom:1px solid var(--cizgi);padding:12px 14px;color:var(--yazi);font-size:15px}
+.kayit b{display:block;font-size:16px}.kayit small{color:var(--gri)}
+.kayit .sonuc{float:right;font-weight:600}
+.sgk-bilgi{font-size:14px;background:var(--vurgu);border-radius:10px;padding:10px;margin:6px 0;white-space:pre-line}
+.yukleniyor{position:fixed;inset:0;background:rgba(0,0,0,.25);display:none;align-items:center;justify-content:center;z-index:20}
+.yukleniyor div{background:var(--kart);padding:16px 22px;border-radius:12px;font-weight:600}
+.gizli{display:none!important}
+.giris{max-width:360px;margin:12vh auto 0;text-align:center}
+.giris img{width:84px;height:84px;border-radius:20px}
+.giris input{text-align:center;letter-spacing:.4em;font-size:24px}
+.hata{color:var(--kirmizi);font-size:14px;min-height:20px}
+</style>
+</head>
+<body>
+<header><button id="geriBtn" class="gizli" aria-label="Geri">‹ Geri</button><h1 id="baslik">Tazminat Hesap</h1>
+  <button id="kayitlarBtn" class="gizli">Raporlar</button></header>
+<main id="icerik"></main>
+<div class="alt-cubuk gizli" id="altCubuk"></div>
+<div class="yukleniyor" id="yukleniyor"><div id="yukleniyorYazi">Hesaplanıyor…</div></div>
+<input type="file" id="dosyaSec" accept="application/pdf,.pdf" class="gizli">
+<script>
+"use strict";
+const $ = (s, k = document) => k.querySelector(s);
+const el = (etiket, ozellik = {}, ...cocuk) => {
+  const e = document.createElement(etiket);
+  for (const [k, v] of Object.entries(ozellik)) {
+    if (k === "class") e.className = v; else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (k === "html") e.innerHTML = v; else if (v !== null && v !== undefined && v !== false) e.setAttribute(k, v);
+  }
+  for (const c of cocuk.flat()) if (c !== null && c !== undefined) e.append(c.nodeType ? c : document.createTextNode(c));
+  return e;
+};
+const tl = (s) => s === null || s === undefined || s === "" ? "" :
+  new Intl.NumberFormat("tr-TR", {minimumFractionDigits: 2, maximumFractionDigits: 2}).format(Number(s)) + " TL";
+
+let SEMA = null, durum = {}, tur = null, adim = 0, kayitId = null, sonYanit = null;
+
+async function api(yol, govde, secenek = {}) {
+  const istek = {method: govde === undefined ? "GET" : "POST", credentials: "same-origin", headers: {}};
+  if (govde !== undefined) {
+    if (govde instanceof Blob || govde instanceof ArrayBuffer) istek.body = govde;
+    else { istek.body = JSON.stringify(govde); istek.headers["Content-Type"] = "application/json"; }
+  }
+  const y = await fetch(yol, istek);
+  if (y.status === 401 && !secenek.sessiz) { girisGoster(); throw new Error("Giriş gerekli."); }
+  const veri = await y.json().catch(() => ({}));
+  if (!y.ok) throw new Error(veri.hata || "İşlem yapılamadı.");
+  return veri;
+}
+const bekle = (acik, yazi) => { $("#yukleniyorYazi").textContent = yazi || "Hesaplanıyor…";
+  $("#yukleniyor").style.display = acik ? "flex" : "none"; };
+const sonrakiKare = () => new Promise((t) => setTimeout(t, 30));   // "Hesaplanıyor" yazısı görünsün diye
+
+// ---------- arka uç: Mac'teki sunucu ya da telefondaki Python ----------
+const YEREL = typeof YEREL_MOD !== "undefined";
+function pdfBaglantisi(href, ad) {
+  return el("a", {class: "dugme", href, target: "_blank", download: ad || null}, "PDF aç");
+}
+const sunucuArka = {
+  durum: () => api("/api/durum").catch(() => ({giris: false})),
+  giris: (pin) => api("/api/giris", {pin}, {sessiz: true}),
+  sema: () => api("/api/sema"),
+  hesapla: (t, d, kaydet, kayit_id) => api("/api/hesapla", {tur: t, durum: d, kaydet, kayit_id}),
+  sgk: (f, olay, ks) => api(`/api/sgk?olay=${encodeURIComponent(olay)}&kaza_sonrasi=${ks ? 1 : 0}`, f),
+  kayitlar: (ara) => api("/api/kayitlar?ara=" + encodeURIComponent(ara)),
+  kayit: (id) => api("/api/kayit?id=" + encodeURIComponent(id)),
+  sil: (id) => api("/api/sil", {id}),
+  pdfDugmesi: (id) => pdfBaglantisi(`/api/pdf?id=${encodeURIComponent(id)}`),
+};
+
+// Telefonda: kayıtlar tarayıcı deposunda, hesap Pyodide'deki Python'da
+let PY = null, PYMOD = null, YEREL_SEMA = null;
+const KAYIT_ANAHTARI = "th_kayitlar", AYAR_ANAHTARI = "th_ayarlar";
+const kayitlariOku = () => { try { return JSON.parse(localStorage.getItem(KAYIT_ANAHTARI) || "[]"); } catch { return []; } };
+const kayitlariYaz = (v) => localStorage.setItem(KAYIT_ANAHTARI, JSON.stringify(v));
+const ayarlariOku = () => { try { return Object.assign({buro_adi: "", hazirlayan: "", adres: "", antet_kullan: true},
+  JSON.parse(localStorage.getItem(AYAR_ANAHTARI) || "{}")); } catch { return {antet_kullan: true}; } };
+function pyCevap(metin) { const s = JSON.parse(metin); if (!s.tamam) throw new Error(s.hata); return s.veri; }
+async function pyHazirla() {
+  if (PYMOD) return;
+  bekle(true, "Uygulama hazırlanıyor… İlk açılışta 10–30 saniye sürebilir.");
+  try {
+    PY = await loadPyodide({indexURL: PYODIDE_URL});
+    await PY.loadPackage(["pillow"]);
+    const zip = await (await fetch("uygulama.zip?v=" + SURUM)).arrayBuffer();
+    PY.unpackArchive(zip, "zip", {extractDir: "/uygulama"});
+    PY.runPython('import sys; sys.path[:0] = ["/uygulama", "/uygulama/_vendor", "/uygulama/_stub"]');
+    PYMOD = PY.pyimport("app.web.telefon");
+    YEREL_SEMA = JSON.parse(PY.FS.readFile("/uygulama/sema.json", {encoding: "utf8"}));
+    PYMOD.baslat(JSON.stringify(YEREL_SEMA));
+    PYMOD.ayarla(JSON.stringify(ayarlariOku()));
+  } finally { bekle(false); }
+}
+function kayitYaz(t, y, kimlik) {
+  const v = kayitlariOku(), simdi = new Date(), iso = new Date(simdi - simdi.getTimezoneOffset() * 60000).toISOString().slice(0, 19);
+  const eski = v.find((k) => k.id === kimlik);
+  const al = (a) => ((y.durum[a] || {}).e || "").trim();
+  const k = {surum: 1, id: eski ? eski.id : iso.replace(/\D/g, "").slice(0, 14) + "-" + Math.random().toString(16).slice(2, 8),
+    tur: t, tur_adi: y.tur_adi, ad: al("muvekkil"), dosya_no: al("dosya_no"), karsi_taraf: al("karsi_taraf"),
+    olusturma: eski ? eski.olusturma : iso, guncelleme: iso, ozet: y.ozet, durum: y.durum};
+  kayitlariYaz([k, ...v.filter((x) => x.id !== k.id)]);
+  return k;
+}
+const yerelArka = {
+  durum: async () => ({giris: true}),
+  sema: async () => { await pyHazirla(); return YEREL_SEMA; },
+  hesapla: async (t, d, kaydet, kayit_id) => {
+    await sonrakiKare();
+    const y = pyCevap(PYMOD.hesapla(t, JSON.stringify(d)));
+    if (kaydet) { const k = kayitYaz(t, y, kayit_id); y.kayit = {id: k.id, ad: k.ad, guncelleme: k.guncelleme}; }
+    return y;
+  },
+  sgk: async (f, olay, ks) => { const b = new Uint8Array(await f.arrayBuffer()); await sonrakiKare(); return pyCevap(PYMOD.sgk(b, olay, ks)); },
+  kayitlar: async (ara) => { ara = ara.toLocaleLowerCase("tr");
+    return kayitlariOku().filter((k) => !ara || [k.ad, k.dosya_no, k.karsi_taraf, k.tur_adi].join(" ").toLocaleLowerCase("tr").includes(ara))
+      .sort((a, b) => (b.guncelleme || "").localeCompare(a.guncelleme || "")); },
+  kayit: async (id) => { const k = kayitlariOku().find((x) => x.id === id); if (!k) throw new Error("Rapor bulunamadı."); return k; },
+  sil: async (id) => kayitlariYaz(kayitlariOku().filter((x) => x.id !== id)),
+  pdfDugmesi: (id) => {
+    const kap = el("div", {style: "flex:1"});
+    const dugme = el("button", {class: "dugme", onclick: async () => {
+      bekle(true, "PDF hazırlanıyor…");
+      try {
+        await sonrakiKare();
+        const k = kayitlariOku().find((x) => x.id === id);
+        PYMOD.ayarla(JSON.stringify(ayarlariOku()));
+        const v = pyCevap(PYMOD.pdf(k.tur, JSON.stringify(k.durum)));
+        const bayt = Uint8Array.from(atob(v.b64), (c) => c.charCodeAt(0));
+        const url = URL.createObjectURL(new Blob([bayt], {type: "application/pdf"}));
+        const a = pdfBaglantisi(url, v.ad); a.textContent = "PDF hazır — aç";
+        dugme.replaceWith(a);
+      } catch (e) { alert(e.message); } finally { bekle(false); }
+    }}, "PDF oluştur");
+    kap.append(dugme); return kap;
+  },
+};
+const Arka = YEREL ? yerelArka : sunucuArka;
+function ekran(baslik, geri, altCubuk) {
+  $("#baslik").textContent = baslik;
+  $("#geriBtn").classList.toggle("gizli", !geri);
+  $("#geriBtn").onclick = geri || null;
+  $("#kayitlarBtn").classList.toggle("gizli", !SEMA);
+  const ic = $("#icerik"); ic.innerHTML = ""; window.scrollTo(0, 0);
+  const ac = $("#altCubuk"); ac.innerHTML = ""; ac.classList.toggle("gizli", !altCubuk);
+  return ic;
+}
+
+// ---------- giriş ----------
+function girisGoster() {
+  SEMA = null;
+  const ic = ekran("Tazminat Hesap");
+  const pin = el("input", {type: "text", inputmode: "numeric", autocomplete: "one-time-code", maxlength: "6", placeholder: "••••••"});
+  const hata = el("div", {class: "hata"});
+  const gir = async () => {
+    try { await Arka.giris(pin.value); await baslat(); }
+    catch (e) { hata.textContent = e.message; }
+  };
+  pin.addEventListener("keydown", (e) => { if (e.key === "Enter") gir(); });
+  ic.append(el("div", {class: "giris"}, el("img", {src: "/ikon-180.png", alt: ""}), el("h3", {}, "Büro PIN'i"),
+    el("p", {style: "color:var(--gri);font-size:14px"}, "PIN, masaüstü uygulamasında Ayarlar → Telefon / Web erişimi bölümünde yazar."),
+    pin, hata, el("button", {class: "dugme", onclick: gir}, "Giriş")));
+  pin.focus();
+}
+
+// ---------- ana menü ----------
+function anaMenu() {
+  tur = null;
+  const ic = ekran("Tazminat Hesap");
+  for (const k of SEMA.kategoriler) {
+    ic.append(el("h2", {}, k.ad));
+    ic.append(el("div", {class: "secim-liste"}, k.turler.map((t) =>
+      el("button", {onclick: () => yeniHesap(t.tur)}, t.sekme))));
+  }
+  ic.append(el("h2", {}, "Raporlar"),
+    el("div", {class: "secim-liste"}, el("button", {onclick: kayitlarGoster}, "Kayıtlı Raporlar"),
+      YEREL ? el("button", {onclick: ayarlarGoster}, "Ayarlar (büro adı, PDF)") : null));
+  if (YEREL) ic.append(el("p", {style: "color:var(--gri);font-size:13px;margin:14px 4px"},
+    "Hesaplar ve raporlar yalnız bu telefonda tutulur; hiçbir bilgi internete gönderilmez."));
+}
+
+function ayarlarGoster() {
+  const a = ayarlariOku();
+  const ic = ekran("Ayarlar", anaMenu);
+  const kart = el("div", {class: "kart"});
+  const alan = (ad, etiket, ipucu) => el("label", {class: "alan"}, el("span", {}, etiket),
+    el("input", {type: "text", value: a[ad] || "", placeholder: ipucu || "", oninput: (e) => a[ad] = e.target.value}));
+  kart.append(el("h3", {style: "margin-top:0"}, "PDF raporu"), alan("buro_adi", "Büro adı", "Hukuk Bürosu"),
+    alan("hazirlayan", "Hazırlayan", "Av. Ad Soyad"), alan("adres", "Adres / iletişim"),
+    el("label", {class: "onay"}, el("input", {type: "checkbox", checked: a.antet_kullan !== false, onchange: (e) => a.antet_kullan = e.target.checked}), "Antetli kağıda bas"));
+  ic.append(kart, el("button", {class: "dugme", onclick: () => {
+    localStorage.setItem(AYAR_ANAHTARI, JSON.stringify(a)); if (PYMOD) PYMOD.ayarla(JSON.stringify(a)); anaMenu(); }}, "Kaydet"));
+}
+
+function disaAktar(kayitlar, ad) {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(kayitlar, null, 1)], {type: "application/json"}));
+  return el("a", {class: "dugme ikincil", href: url, download: ad}, "Dışa aktar");
+}
+function iceAktarDugmesi(bitti) {
+  const g = el("input", {type: "file", accept: ".json,application/json", class: "gizli", multiple: true});
+  g.addEventListener("change", async () => {
+    let n = 0; const v = kayitlariOku();
+    for (const f of g.files) {
+      try { const veri = JSON.parse(await f.text()); for (const k of (Array.isArray(veri) ? veri : [veri]))
+        if (k && k.id && k.tur && k.durum) { const i = v.findIndex((x) => x.id === k.id); if (i >= 0) v[i] = k; else v.push(k); n++; } }
+      catch { alert(f.name + " okunamadı."); }
+    }
+    kayitlariYaz(v); alert(n + " rapor içe aktarıldı."); bitti();
+  });
+  return el("span", {}, g, el("button", {class: "dugme ikincil", onclick: () => g.click()}, "Rapor dosyası içe aktar (.json)"));
+}
+
+// ---------- form ----------
+const bosKopya = (t) => JSON.parse(JSON.stringify(SEMA.turler[t].bos_durum));
+function yeniHesap(t) { tur = t; durum = bosKopya(t); kayitId = null; adim = 0; formGoster(); }
+
+function tarihMaskele(s) {
+  if (!/^[\d.]*$/.test(s)) return null;
+  const p = s.split("."); if (p.slice(0, p.length - 1).slice(0, 2).some((x) => x.length !== 2)) return null;
+  const r = s.replace(/\D/g, "").slice(0, 8); let c = r.slice(0, 2);
+  if (r.length >= 2) c += "."; if (r.length > 2) c += r.slice(2, 4); if (r.length >= 4) c += "."; if (r.length > 4) c += r.slice(4);
+  return c;
+}
+function tarihDuzelt(s) {
+  s = (s || "").trim(); let m = s.match(/^(\d{2})(\d{2})(\d{4})$/) || s.match(/^(\d{2})(\d{2})(\d{2})$/) ||
+    s.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{2}|\d{4})$/);
+  if (!m) return s;
+  let [, g, a, y] = m; if (y.length === 2) { const n = +y, simdi = new Date().getFullYear() % 100; y = String(n <= simdi + 5 ? 2000 + n : 1900 + n); }
+  const d = new Date(+y, +a - 1, +g); if (d.getDate() !== +g || d.getMonth() !== +a - 1) return s;
+  return `${String(g).padStart(2, "0")}.${String(a).padStart(2, "0")}.${y}`;
+}
+function tarihKutusu(deger, degisti, ozellik = {}) {
+  const i = el("input", Object.assign({type: "text", inputmode: "numeric", placeholder: "gg.aa.yyyy", value: deger || ""}, ozellik));
+  i.addEventListener("input", (e) => {
+    if (e.inputType && e.inputType.startsWith("delete")) { degisti(i.value); return; }
+    const y = tarihMaskele(i.value); if (y !== null && y !== i.value) i.value = y; degisti(i.value);
+  });
+  i.addEventListener("blur", () => { i.value = tarihDuzelt(i.value); degisti(i.value); });
+  return i;
+}
+const SAYISAL = /(%|ücret|gelir|tutar|değer|ödene|limit|gider|yaş|gün|matrah|faiz|saat|oran)/i;
+function metinKutusu(o) {
+  const v = (durum[o.ad] || {}).e || "";
+  const sayi = SAYISAL.test(o.etiket || "") || /^\d/.test(o.ipucu || "");
+  const i = el("input", {type: "text", value: v, placeholder: o.ipucu || "", inputmode: sayi ? "decimal" : "text", autocomplete: "off"});
+  i.addEventListener("input", () => durum[o.ad] = {e: i.value});
+  return i;
+}
+
+function ogeCiz(o, kap) {
+  if (o.tur === "bolum") return kap.append(el("h3", {}, o.metin));
+  if (o.tur === "not") return kap.append(el("details", {class: "not"}, el("summary", {}, "Açıklama"), o.metin));
+  if (o.tur === "metin") return kap.append(el("label", {class: "alan"}, el("span", {}, o.etiket), metinKutusu(o)));
+  if (o.tur === "tarih") return kap.append(el("label", {class: "alan"}, el("span", {}, o.etiket),
+    tarihKutusu((durum[o.ad] || {}).e, (v) => durum[o.ad] = {e: v})));
+  if (o.tur === "secim") {
+    const s = el("select", {onchange: (e) => durum[o.ad] = {v: e.target.value}},
+      o.secenekler.map((x) => el("option", {value: x, selected: (durum[o.ad] || {}).v === x}, x)));
+    return kap.append(el("label", {class: "alan"}, el("span", {}, o.etiket), s));
+  }
+  if (o.tur === "onay") {
+    const c = el("input", {type: "checkbox", checked: !!(durum[o.ad] || {}).v, onchange: (e) => durum[o.ad] = {v: e.target.checked}});
+    return kap.append(el("label", {class: "onay"}, c, o.etiket));
+  }
+  if (o.tur === "sgk") return kap.append(sgkDugmesi(o));
+  if (o.tur === "liste") return kap.append(listeCiz(o));
+}
+
+function sgkBilgisi() {
+  const a = durum._gelir_adimlari || [];
+  if (!a.length) return null;
+  return el("div", {class: "sgk-bilgi"}, "Kazadan sonra gelir değişiklikleri (SGK dökümünden):\n" +
+    a.map(([t, k]) => `• ${t.slice(5, 7)}/${t.slice(0, 4)} ayından itibaren net asgari ücretin ${String(k).replace(".", ",")} katı`).join("\n"),
+    el("br"), el("button", {class: "dugme ikincil kucuk", onclick: () => { durum._gelir_adimlari = []; formGoster(); }}, "Değişiklikleri kaldır"));
+}
+function sgkDugmesi(o) {
+  const kap = el("div");
+  const dugme = el("button", {class: "dugme ikincil", onclick: () => {
+    const olay = (durum[o.olay] || {}).e || "";
+    if (!olay) { alert(`Önce ${o.olay_adi.toLowerCase()} alanını doldurun.`); return; }
+    const sec = $("#dosyaSec"); sec.value = "";
+    sec.onchange = async () => {
+      const f = sec.files[0]; if (!f) return;
+      bekle(true);
+      try {
+        const y = await Arka.sgk(f, olay, o.kaza_sonrasi);
+        bekle(false);
+        let metin = y.ozet;
+        if (o.kaza_sonrasi) metin += "\n\nKAZADAN SONRA:\n" + y.adimlar.map((a) => "  " + a[2]).join("\n") + (y.notlar.length ? "\n" + y.notlar.join("\n") : "");
+        if (confirm(metin + "\n\nBu bilgiler hesaba aktarılsın mı?")) {
+          durum[o.gelir] = {e: y.aylik_net};
+          if (o.kaza_sonrasi) durum._gelir_adimlari = y.adimlar;
+          formGoster();
+        }
+      } catch (e) { bekle(false); alert(e.message); }
+    };
+    sec.click();
+  }}, "📄 SGK hizmet dökümü yükle (PDF)");
+  kap.append(dugme);
+  if (o.kaza_sonrasi) { const b = sgkBilgisi(); if (b) kap.append(b); }
+  return kap;
+}
+
+// ---------- listeler (hak sahipleri, ek ödemeler, çalışma dönemleri) ----------
+function listeCiz(o) {
+  const kap = el("div");
+  const veri = () => (durum[o.ad] = durum[o.ad] || {l: []}).l;
+  const yenile = () => { kap.replaceWith(listeCiz(o)); };
+  if (o.liste === "HakSahibiListesi") {
+    veri().forEach((s, i) => {
+      const alan = (ad, ozel) => { const g = el("input", Object.assign({type: "text", value: s[ad] || "", oninput: (e) => s[ad] = e.target.value}, ozel || {})); return g; };
+      const sec = (ad, secenek) => el("select", {onchange: (e) => s[ad] = e.target.value}, secenek.map((x) => el("option", {selected: s[ad] === x}, x)));
+      kap.append(el("div", {class: "liste-satir"},
+        el("div", {class: "ust"}, `${i + 1}. hak sahibi`, el("button", {class: "sil", onclick: () => { veri().splice(i, 1); yenile(); }}, "Sil")),
+        el("div", {class: "izgara"},
+          el("label", {class: "alan"}, el("span", {}, "Yakınlık"), sec("tur", o.sema.turler)),
+          el("label", {class: "alan"}, el("span", {}, "Cinsiyet"), sec("cins", o.sema.cinsiyetler))),
+        el("label", {class: "alan"}, el("span", {}, "Adı"), alan("ad")),
+        el("label", {class: "alan"}, el("span", {}, "Doğum tarihi"), tarihKutusu(s.dogum, (v) => s.dogum = v)),
+        el("div", {class: "izgara"},
+          el("label", {class: "alan"}, el("span", {}, "Evlenme ihtimali % (eş)"), alan("evlenme", {inputmode: "decimal"})),
+          el("label", {class: "alan"}, el("span", {}, "SGK PSD (varsa)"), alan("sgk", {inputmode: "decimal"}))),
+        el("label", {class: "onay"}, el("input", {type: "checkbox", checked: !!s.univ, onchange: (e) => s.univ = e.target.checked}), "Üniversitede (25 yaşa kadar)"),
+        el("label", {class: "onay"}, el("input", {type: "checkbox", checked: s.talep !== false, onchange: (e) => s.talep = e.target.checked}), "Talep ediyor")));
+    });
+    kap.append(el("button", {class: "dugme ikincil", onclick: () => { veri().push({tur: "Çocuk", cins: "Erkek", univ: false, talep: true, ad: "", dogum: "", evlenme: "", sgk: ""}); yenile(); }}, "+ Hak sahibi ekle"));
+  } else if (o.liste === "EkOdemeListesi") {
+    const v = veri();
+    for (const [ad, per] of o.sema.sabit) if (!v.some((x) => !x.serbest && x.ad === ad)) v.push({ad, serbest: false, tutar: "", periyot: per, gun: ""});
+    v.forEach((s, i) => {
+      kap.append(el("div", {class: "liste-satir"},
+        el("div", {class: "ust"}, s.serbest ? el("input", {type: "text", value: s.ad, placeholder: "Ödemenin adı", oninput: (e) => s.ad = e.target.value}) : s.ad,
+          s.serbest ? el("button", {class: "sil", onclick: () => { v.splice(i, 1); yenile(); }}, "Sil") : null),
+        el("div", {class: "izgara"},
+          el("label", {class: "alan"}, el("span", {}, "Brüt tutar"), el("input", {type: "text", inputmode: "decimal", value: s.tutar, oninput: (e) => s.tutar = e.target.value})),
+          el("label", {class: "alan"}, el("span", {}, "Periyot"), el("select", {onchange: (e) => s.periyot = e.target.value}, o.sema.periyotlar.map((x) => el("option", {selected: s.periyot === x}, x))))),
+        s.periyot === "günlük" ? el("label", {class: "alan"}, el("span", {}, "Ayda çalışılan gün"), el("input", {type: "text", inputmode: "numeric", value: s.gun, oninput: (e) => s.gun = e.target.value})) : null));
+    });
+    kap.append(el("button", {class: "dugme ikincil", onclick: () => { v.push({ad: "", serbest: true, tutar: "", periyot: "aylık", gun: ""}); yenile(); }}, "+ Başka ödeme ekle"));
+  } else if (o.liste === "DonemListesi") {
+    const v = veri(); if (!v.length) v.push(["", "", "", "", "", ""]);
+    v.forEach((s, i) => {
+      kap.append(el("div", {class: "liste-satir"},
+        el("div", {class: "ust"}, `${i + 1}. dönem`, v.length > 1 ? el("button", {class: "sil", onclick: () => { v.splice(i, 1); yenile(); }}, "Sil") : null),
+        el("div", {class: "izgara"}, o.sema.sutunlar.map((b, j) => el("label", {class: "alan"}, el("span", {}, b),
+          j < 2 ? tarihKutusu(s[j], (x) => s[j] = x) : el("input", {type: "text", inputmode: "decimal", value: s[j] || "", oninput: (e) => s[j] = e.target.value}))))));
+    });
+    kap.append(el("button", {class: "dugme ikincil", onclick: () => { v.push(["", "", "", "", "", ""]); yenile(); }}, "+ Dönem ekle"));
+  }
+  return kap;
+}
+
+function formGoster() {
+  const s = SEMA.turler[tur];
+  const ic = ekran(s.baslik, anaMenu, true);
+  const adimlar = s.adimlar;
+  ic.append(el("div", {class: "adimlar"}, adimlar.map((a, i) =>
+    el("button", {class: i === adim ? "etkin" : "", onclick: () => { adim = i; formGoster(); }}, `${i + 1} ${a.ad}`))));
+  const kart = el("div", {class: "kart"});
+  if (adim === 0) {
+    for (const [ad, etiket, ipucu] of [["muvekkil", "Müvekkil / rapor adı", "Raporlar listesinde bu adla görünür"], ["karsi_taraf", "Karşı taraf", ""], ["dosya_no", "Dosya no", ""]])
+      kart.append(el("label", {class: "alan"}, el("span", {}, etiket), metinKutusu({ad, etiket: "", ipucu})));
+  }
+  for (const o of adimlar[adim].ogeler) ogeCiz(o, kart);
+  if (kayitId) ic.append(el("div", {class: "uyari"}, "Kayıtlı rapor düzenleniyor — “Hesapla ve kaydet” bu raporu günceller."));
+  ic.append(kart);
+  const ac = $("#altCubuk");
+  const son = adim === adimlar.length - 1;
+  ac.append(el("div", {class: "satir"},
+    el("button", {class: "dugme ikincil kucuk", disabled: adim === 0, onclick: () => { adim--; formGoster(); }}, "← Geri"),
+    el("div", {class: "bilgi"}, `Adım ${adim + 1} / ${adimlar.length}` + (son ? "" : ` · Sonraki: ${adimlar[adim + 1].ad}`)),
+    el("button", {class: "dugme ikincil kucuk", disabled: son, onclick: () => { adim++; formGoster(); }}, "İleri →")),
+    el("div", {class: "satir"}, el("button", {class: "dugme", onclick: () => hesapla(true)}, "Hesapla ve kaydet")));
+}
+
+async function hesapla(kaydet) {
+  document.activeElement && document.activeElement.blur();
+  bekle(true);
+  try {
+    await sonrakiKare();
+    const y = await Arka.hesapla(tur, durum, kaydet, kayitId);
+    bekle(false);
+    if (y.kayit) kayitId = y.kayit.id;
+    sonYanit = y; sonucGoster(y);
+  } catch (e) { bekle(false); if (e.message !== "Giriş gerekli.") alert(e.message); }
+}
+
+// ---------- sonuç ----------
+function kalemCiz(k) {
+  return el("div", {class: "kalem " + k.tur}, el("div", {class: "ad"}, k.ad.trim(), k.aciklama ? el("small", {}, k.aciklama) : null),
+    el("div", {class: "tutar"}, tl(k.tutar)));
+}
+function sonucBolum(r, ust) {
+  const kart = el("div", {class: "kart"}, el("h3", {style: "margin-top:0"}, ust || r.baslik));
+  for (const u of r.uyarilar) kart.append(el("div", {class: "uyari"}, "⚠ " + u));
+  const k = r.kalemler; let i = 0; const tablo = [];
+  while (i < k.length) {
+    if (k[i].tur === "bilgi" && k[i].ad === "Gelir tablosu") {
+      i++; while (i < k.length && k[i].tur === "bilgi" && k[i].ad.startsWith("   ")) tablo.push(k[i++]);
+      continue;
+    }
+    kart.append(kalemCiz(k[i++]));
+  }
+  if (tablo.length) kart.append(el("details", {class: "ayrinti"}, el("summary", {}, `Gelir tablosu (${tablo.length} satır)`), tablo.map(kalemCiz)));
+  if (r.girdiler.length) kart.append(el("details", {class: "ayrinti"}, el("summary", {}, "Hesaba esas bilgiler"),
+    r.girdiler.map(([a, d]) => el("div", {class: "kalem bilgi"}, el("div", {class: "ad"}, a, el("small", {}, d))))));
+  const kap = el("div", {}, kart);
+  for (const a of r.alt) kap.append(sonucBolum(a, a.baslik));
+  return kap;
+}
+function sonucGoster(y) {
+  const ic = ekran("Sonuç", () => formGoster(), true);
+  ic.append(el("div", {class: "kartlar"}, y.ozet.map(([ad, t, v]) => el("div", {class: "ozet-kart" + (v ? " vurgu" : "")}, el("small", {}, ad), el("b", {}, tl(t))))));
+  if (y.kayit) ic.append(el("p", {style: "color:var(--gri);font-size:13px;margin:0 4px 10px"},
+    `Kayıtlı Raporlar'a kaydedildi: ${y.kayit.ad || "adsız"}`));
+  for (const r of y.sonuclar) ic.append(sonucBolum(r));
+  const ac = $("#altCubuk");
+  ac.append(el("div", {class: "satir"},
+    kayitId ? Arka.pdfDugmesi(kayitId) : null,
+    el("button", {class: "dugme ikincil", onclick: () => formGoster()}, "Düzenle")),
+    el("div", {class: "satir"}, el("button", {class: "dugme ikincil", onclick: () => yeniHesap(tur)}, "Yeni hesap")));
+}
+
+// ---------- kayıtlı raporlar ----------
+function tarihYaz(s) { return s && s.length >= 16 ? `${s.slice(8, 10)}.${s.slice(5, 7)}.${s.slice(0, 4)} ${s.slice(11, 16)}` : s; }
+async function kayitlarGoster() {
+  const ic = ekran("Kayıtlı Raporlar", anaMenu);
+  const ara = el("input", {type: "search", placeholder: "Ara: müvekkil, dosya no, tür"});
+  const liste = el("div", {class: "kart", style: "padding:0;overflow:hidden"});
+  ic.append(ara, el("div", {style: "height:10px"}), liste);
+  if (YEREL) ic.append(iceAktarDugmesi(() => kayitlarGoster()),
+    el("p", {style: "color:var(--gri);font-size:13px"}, "Masaüstü uygulamasında Kayıtlı Raporlar → “Dışa aktar” ile kaydedilen dosyaları buradan alabilirsiniz."));
+  const doldur = async () => {
+    const v = await Arka.kayitlar(ara.value.trim());
+    liste.innerHTML = "";
+    if (!v.length) liste.append(el("p", {style: "padding:14px;color:var(--gri)"}, "Kayıtlı rapor yok."));
+    for (const k of v) {
+      const ilk = (k.ozet || []).find((o) => o[2]) || (k.ozet || [])[0];
+      const turVar = !!SEMA.turler[k.tur];
+      liste.append(el("div", {style: "position:relative"},
+        el("button", {class: "kayit", onclick: () => turVar ? kayitAc(k.id) : alert("Bu rapor türü burada açılamıyor.")},
+          ilk ? el("span", {class: "sonuc"}, tl(ilk[1])) : null,
+          el("b", {}, k.ad || "(adsız)"),
+          el("small", {}, `${(k.tur_adi || "").replace(" Hesap Raporu", "")} · ${tarihYaz(k.guncelleme)}${k.dosya_no ? " · " + k.dosya_no : ""}`))));
+    }
+  };
+  let zaman; ara.addEventListener("input", () => { clearTimeout(zaman); zaman = setTimeout(doldur, 250); });
+  await doldur();
+}
+async function kayitAc(id) {
+  bekle(true);
+  try {
+    const k = await Arka.kayit(id);
+    tur = k.tur; durum = Object.assign(bosKopya(tur), k.durum); kayitId = k.id; adim = 0;
+    await sonrakiKare();
+    const y = await Arka.hesapla(tur, durum, false, null);
+    bekle(false); sonYanit = y; sonucGoster(y);
+    const ac = $("#altCubuk"); ac.innerHTML = "";
+    ac.append(el("div", {class: "satir"},
+      Arka.pdfDugmesi(id),
+      el("button", {class: "dugme ikincil", onclick: () => formGoster()}, "Düzenle")),
+      el("div", {class: "satir"},
+        el("button", {class: "dugme ikincil", onclick: () => { kayitId = null; formGoster(); }}, "Kopyala"),
+        YEREL ? disaAktar([k], `${(k.ad || "rapor").replace(/[^\p{L}\p{N}]+/gu, "_")}.tazminat.json`) : null,
+        el("button", {class: "dugme ikincil", style: "color:var(--kirmizi)", onclick: async () => {
+          if (confirm(`“${k.ad || "adsız"}” raporu kalıcı olarak silinsin mi?`)) { await Arka.sil(id); kayitlarGoster(); }
+        }}, "Sil")));
+  } catch (e) { bekle(false); if (e.message !== "Giriş gerekli.") alert(e.message); }
+}
+
+// ---------- başlangıç ----------
+async function baslat() {
+  const d = await Arka.durum();
+  if (!d.giris) return girisGoster();
+  try { SEMA = await Arka.sema(); }
+  catch (e) { const ic = ekran("Tazminat Hesap"); ic.append(el("div", {class: "uyari"}, "Uygulama açılamadı: " + e.message +
+    (YEREL ? " — İlk açılışta internet bağlantısı gerekir." : "")), el("button", {class: "dugme", onclick: () => location.reload()}, "Tekrar dene")); return; }
+  $("#kayitlarBtn").onclick = kayitlarGoster;
+  anaMenu();
+}
+baslat();
+</script>
+</body>
+</html>

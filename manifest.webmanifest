@@ -1,0 +1,1 @@
+{"name": "Tazminat Hesap", "short_name": "Tazminat", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#f4f6f9", "theme_color": "#1b3a5f", "lang": "tr", "icons": [{"src": "ikon-180.png", "sizes": "180x180", "type": "image/png"}, {"src": "ikon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"}]}
