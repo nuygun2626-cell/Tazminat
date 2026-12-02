@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#1b3a5f">
 <link rel="apple-touch-icon" href="ikon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
-<script>const YEREL_MOD = true; const SURUM = "202612022319"; const PYODIDE_URL = "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/";</script>
+<script>const YEREL_MOD = true; const SURUM = "202612030044"; const PYODIDE_URL = "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/";</script>
 <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
 <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");</script>
 <title>Tazminat Hesap</title>
@@ -144,6 +144,8 @@ const sunucuArka = {
   kayit: (id) => api("/api/kayit?id=" + encodeURIComponent(id)),
   sil: (id) => api("/api/sil", {id}),
   pdfDugmesi: (id) => pdfBaglantisi(`/api/pdf?id=${encodeURIComponent(id)}`),
+  analiz: (f, t) => api(`/api/analiz?tur=${encodeURIComponent(t || "")}&ad=${encodeURIComponent(f ? f.name : "")}`, f || new Blob([])),
+  taslak: (taraf, secili) => api("/api/taslak", {taraf, secili}),
 };
 
 // Telefonda: kayıtlar tarayıcı deposunda, hesap Pyodide'deki Python'da
@@ -194,6 +196,9 @@ const yerelArka = {
       .sort((a, b) => (b.guncelleme || "").localeCompare(a.guncelleme || "")); },
   kayit: async (id) => { const k = kayitlariOku().find((x) => x.id === id); if (!k) throw new Error("Rapor bulunamadı."); return k; },
   sil: async (id) => kayitlariYaz(kayitlariOku().filter((x) => x.id !== id)),
+  analiz: async (f, t) => { const b = f ? new Uint8Array(await f.arrayBuffer()) : null; await sonrakiKare();
+    return pyCevap(PYMOD.analiz(b, f ? f.name : "", t || "")); },
+  taslak: async (taraf, secili) => pyCevap(PYMOD.taslak(taraf, JSON.stringify(secili))),
   pdfDugmesi: (id) => {
     const kap = el("div", {style: "flex:1"});
     const dugme = el("button", {class: "dugme", onclick: async () => {
@@ -250,7 +255,8 @@ function anaMenu() {
       el("button", {onclick: () => yeniHesap(t.tur)}, t.sekme))));
   }
   ic.append(el("h2", {}, "Raporlar"),
-    el("div", {class: "secim-liste"}, el("button", {onclick: kayitlarGoster}, "Kayıtlı Raporlar"),
+    el("div", {class: "secim-liste"}, el("button", {onclick: analizGoster}, "Bilirkişi Raporu Analizi"),
+      el("button", {onclick: kayitlarGoster}, "Kayıtlı Raporlar"),
       YEREL ? el("button", {onclick: ayarlarGoster}, "Ayarlar (büro adı, PDF)") : null));
   if (YEREL) ic.append(el("p", {style: "color:var(--gri);font-size:13px;margin:14px 4px"},
     "Hesaplar ve raporlar yalnız bu telefonda tutulur; hiçbir bilgi internete gönderilmez."));
@@ -543,6 +549,82 @@ async function kayitAc(id) {
           if (confirm(`“${k.ad || "adsız"}” raporu kalıcı olarak silinsin mi?`)) { await Arka.sil(id); kayitlarGoster(); }
         }}, "Sil")));
   } catch (e) { bekle(false); if (e.message !== "Giriş gerekli.") alert(e.message); }
+}
+
+// ---------- bilirkişi raporu analizi ----------
+const SEVIYE_RENK = {hata: "var(--kirmizi)", kontrol: "var(--uyari-yazi)", dogru: "#067647", bilgi: "var(--gri)"};
+const SEVIYE_ISARET = {hata: "✖", kontrol: "!", dogru: "✔", bilgi: "i"};
+let ANALIZ = null, ANALIZ_TARAF = "davacı", ANALIZ_SECILI = new Set(), ANALIZ_DOSYA = "";
+function analizGoster() {
+  const ic = ekran("Bilirkişi Raporu Analizi", anaMenu);
+  const yukle = el("button", {class: "dugme", onclick: () => {
+    const sec = $("#dosyaSec"); sec.value = ""; sec.accept = ".pdf,.udf,.docx,application/pdf";
+    sec.onchange = async () => { const f = sec.files[0]; sec.accept = "application/pdf,.pdf"; if (!f) return;
+      ANALIZ_DOSYA = f.name; await analizYap(f, ""); };
+    sec.click();
+  }}, ANALIZ ? "📄 Başka rapor yükle" : "📄 Bilirkişi raporu yükle (PDF / UDF / Word)");
+  ic.append(yukle);
+  if (!ANALIZ) {
+    ic.append(el("p", {style: "color:var(--gri);font-size:14px;margin:8px 4px"},
+      "Rapordaki rakamlar ÇSGB asgari ücret, kıdem tavanı, ZMMS limiti, TRH-2010 ve Yargıtay kurallarıyla karşılaştırılır; " +
+      "hatalardan itiraz dilekçesi taslağı çıkar. Yapay zekâ kullanılmaz, rapor telefondan dışarı gönderilmez. " +
+      "Taranmış (resim) PDF'ler okunamaz."));
+    return;
+  }
+  const a = ANALIZ;
+  const turSec = el("select", {onchange: (e) => analizYap(null, e.target.value)},
+    a.turler.map(([k, ad]) => el("option", {value: k, selected: k === a.tur || null}, ad)));
+  if (a.tur === "bilinmiyor") turSec.prepend(el("option", {value: "", selected: true}, "Belirlenemedi — seçin"));
+  const taraf = el("select", {onchange: (e) => { ANALIZ_TARAF = e.target.value; taslakYenile(); }},
+    ["davacı", "davalı"].map((t) => el("option", {value: t, selected: t === ANALIZ_TARAF || null}, t === "davacı" ? "Davacı vekili" : "Davalı vekili")));
+  const hata = a.bulgular.filter((b) => b.seviye === "hata").length, kontrol = a.bulgular.filter((b) => b.seviye === "kontrol").length;
+  ic.append(el("div", {class: "kart"},
+    el("small", {style: "color:var(--gri)"}, ANALIZ_DOSYA),
+    el("label", {class: "alan"}, el("span", {}, "Rapor türü"), turSec),
+    el("label", {class: "alan"}, el("span", {}, "Vekili olduğumuz taraf"), taraf),
+    el("b", {}, `${hata} hata, ${kontrol} kontrol edilecek husus`)));
+  const kart = el("div", {class: "kart"});
+  a.bulgular.forEach((b, i) => {
+    const sol = ["hata", "kontrol"].includes(b.seviye)
+      ? el("input", {type: "checkbox", checked: ANALIZ_SECILI.has(i) || null, style: "width:22px;height:22px;flex:none;accent-color:var(--lac)",
+          onchange: (e) => { e.target.checked ? ANALIZ_SECILI.add(i) : ANALIZ_SECILI.delete(i); taslakYenile(); }})
+      : el("span", {style: `width:22px;flex:none;text-align:center;color:${SEVIYE_RENK[b.seviye]}`}, SEVIYE_ISARET[b.seviye]);
+    const etki = b.etki ? `  (düzeltilirse tutar ${b.etki === "artirir" ? "artar" : "azalır"})` : "";
+    kart.append(el("div", {style: "display:flex;gap:10px;padding:9px 0;border-bottom:1px solid var(--cizgi)"}, sol,
+      el("div", {style: "flex:1;min-width:0"},
+        el("div", {style: `font-weight:600;color:${SEVIYE_RENK[b.seviye]}`}, `${b.seviye_adi}: ${b.baslik}`),
+        el("div", {style: "font-size:14px"}, b.aciklama + etki),
+        b.dayanak ? el("div", {style: "font-size:12px;color:var(--gri);margin-top:2px"}, "Dayanak: " + b.dayanak) : null)));
+  });
+  ic.append(el("h2", {}, "Bulgular"), kart);
+  for (const [baslik, liste] of [["Rapordan okunan bilgiler", a.degerler], ["Yeniden hesap", a.karsilastirma]]) {
+    if (!liste.length) continue;
+    ic.append(el("h2", {}, baslik), el("div", {class: "kart"}, liste.map(([ad, d]) =>
+      el("div", {class: "kalem"}, el("span", {class: "ad"}, ad), el("span", {class: "tutar"}, d)))));
+  }
+  const metin = el("textarea", {id: "taslakMetni", style: "width:100%;min-height:340px;font-size:14px;padding:10px;border-radius:10px;" +
+    "border:1px solid var(--cizgi);background:var(--kart);color:var(--yazi)"});
+  ic.append(el("h2", {}, "İtiraz dilekçesi taslağı"), metin,
+    el("button", {class: "dugme", onclick: async () => {
+      try { await navigator.clipboard.writeText(metin.value); alert("Taslak kopyalandı."); }
+      catch { metin.select(); alert("Metni seçip kopyalayın."); } }}, "Taslağı kopyala"),
+    navigator.share ? el("button", {class: "dugme ikincil", onclick: () => navigator.share({title: "Bilirkişi raporuna itiraz", text: metin.value}).catch(() => {})}, "Paylaş") : null,
+    el("p", {style: "color:var(--gri);font-size:13px;margin:8px 4px"},
+      "Her bulguyu raporla karşılaştırarak kontrol edin. Dilekçeye girmesini istemediğiniz maddenin işaretini kaldırın; " +
+      "karşı taraf lehine olan maddeler (tutarı müvekkil aleyhine değiştirenler) taslağa otomatik girmez."));
+  taslakYenile();
+}
+async function analizYap(f, t) {
+  bekle(true, "Rapor inceleniyor…");
+  try {
+    ANALIZ = await Arka.analiz(f, t);
+    ANALIZ_SECILI = new Set(ANALIZ.bulgular.map((b, i) => ["hata", "kontrol"].includes(b.seviye) ? i : -1).filter((i) => i >= 0));
+    bekle(false); analizGoster();
+  } catch (e) { bekle(false); if (e.message !== "Giriş gerekli.") alert(e.message); }
+}
+async function taslakYenile() {
+  const k = $("#taslakMetni"); if (!k || !ANALIZ) return;
+  try { k.value = (await Arka.taslak(ANALIZ_TARAF, [...ANALIZ_SECILI])).metin; } catch (e) { k.value = e.message; }
 }
 
 // ---------- başlangıç ----------

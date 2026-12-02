@@ -1,5 +1,5 @@
 // Çevrimdışı çalışma: uygulama dosyaları ve Python (Pyodide) telefonda saklanır.
-const SURUM = "202612022319";
+const SURUM = "202612030044";
 const UYGULAMA = "tazminat-" + SURUM;
 const PYODIDE = "tazminat-pyodide-0.26.4";
 const PYODIDE_URL = "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/";
