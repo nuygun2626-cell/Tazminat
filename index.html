@@ -10,7 +10,7 @@
 <meta name="theme-color" content="#1b3a5f">
 <link rel="apple-touch-icon" href="ikon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
-<script>const YEREL_MOD = true; const SURUM = "202612031515"; const PYODIDE_URL = "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/";</script>
+<script>const YEREL_MOD = true; const SURUM = "202612031635"; const PYODIDE_URL = "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/";</script>
 <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
 <script>if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");</script>
 <title>Tazminat Hesap</title>
@@ -52,6 +52,9 @@ details.not summary{cursor:pointer;color:var(--lac);font-size:13px}
 .adimlar{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}
 .adimlar button{flex:none;border:1px solid var(--cizgi);background:var(--kart);color:var(--yazi);border-radius:20px;padding:7px 12px;font-size:14px}
 .adimlar button.etkin{background:var(--lac);color:#fff;border-color:var(--lac)}
+table.dokum{border-collapse:collapse;font-size:11px;white-space:nowrap}
+table.dokum td,table.dokum th{border-bottom:1px solid var(--cizgi);padding:3px 5px;text-align:right}
+table.dokum th{position:sticky;top:0;background:var(--kart)}
 .alt-cubuk{position:fixed;left:0;right:0;bottom:0;background:var(--kart);border-top:1px solid var(--cizgi);
   padding:10px 14px calc(env(safe-area-inset-bottom) + 10px);z-index:5}
 .alt-cubuk .satir{display:flex;gap:8px;align-items:center;max-width:720px;margin:0 auto}
@@ -488,6 +491,12 @@ function sonucBolum(r, ust) {
   if (tablo.length) kart.append(el("details", {class: "ayrinti"}, el("summary", {}, `Gelir tablosu (${tablo.length} satır)`), tablo.map(kalemCiz)));
   if (r.girdiler.length) kart.append(el("details", {class: "ayrinti"}, el("summary", {}, "Hesaba esas bilgiler"),
     r.girdiler.map(([a, d]) => el("div", {class: "kalem bilgi"}, el("div", {class: "ad"}, a, el("small", {}, d))))));
+  for (const t of (r.tablolar || [])) kart.append(el("details", {class: "ayrinti"},
+    el("summary", {}, `${t.baslik} (${t.satirlar.length} satır)`),
+    el("div", {style: "overflow-x:auto"}, el("table", {class: "dokum"},
+      el("tr", {}, t.sutunlar.map(c => el("th", {}, c))),
+      t.satirlar.map(sat => el("tr", {}, sat.map(c => el("td", {}, c)))))),
+    t.notlar.map(n => el("small", {style: "display:block;margin-top:4px"}, n))));
   const kap = el("div", {}, kart);
   for (const a of r.alt) kap.append(sonucBolum(a, a.baslik));
   return kap;
